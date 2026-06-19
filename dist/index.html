@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IoT Block Lab — ESP32/ESP8266 Visual Programming</title>
+<script>
+  // Compile/upload APIs are available only through server.py, not file://.
+  // Redirect the server PC automatically when index.html is opened directly.
+  if (window.location.protocol === 'file:') {
+    window.location.replace('http://127.0.0.1:8000/');
+  }
+</script>
+<link rel="stylesheet" href="assets/css/style.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">⬡</span>
+      <div class="brand-text">
+        <span class="brand-title">IoT Block Lab</span>
+        <span class="brand-sub">ESP32 / ESP8266 &middot; Visual Programming</span>
+      </div>
+    </div>
+
+    <div class="board-select">
+      <label for="boardType">Board</label>
+      <select id="boardType">
+        <option value="esp32" selected>ESP32 Dev Module</option>
+        <option value="esp8266">ESP8266 (NodeMCU)</option>
+      </select>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnCodeToBlocks" class="btn btn-ghost" title="Convert pasted Arduino code into blocks">⇦ Code to Blocks</button>
+      <button id="btnBlocksToCode" class="btn btn-ghost" title="Generate and copy Arduino code from blocks">Blocks to Code ⇨</button>
+      <button id="btnExamples" class="btn btn-ghost" title="Load a sample practical">📂 Examples</button>
+      <button id="btnSave" class="btn btn-ghost" title="Save workspace as .xml">💾 Save</button>
+      <button id="btnLoad" class="btn btn-ghost" title="Load workspace .xml">📁 Load</button>
+      <input type="file" id="fileLoadInput" accept=".xml" style="display:none" />
+      <button id="btnClear" class="btn btn-ghost btn-danger-ghost" title="Clear workspace">🗑️ Clear</button>
+      <button id="btnDownloadIno" class="btn btn-primary" title="Download as .ino sketch">⬇ Download .ino</button>
+    </div>
+  </header>
+
+  <!-- ============ MAIN SPLIT ============ -->
+  <main class="main-split">
+
+    <!-- Blockly workspace -->
+    <section class="workspace-pane">
+      <div id="blocklyDiv"></div>
+      <xml id="blocklyToolbox" style="display:none"></xml>
+    </section>
+
+    <!-- Resizer handle -->
+    <div class="resizer" id="resizer"></div>
+
+    <!-- Generated code readout -->
+    <section class="code-pane">
+      <div class="code-pane-header">
+        <span class="readout-label">
+          <span class="dot"></span> CODE READOUT
+        </span>
+        <button id="btnCopyCode" class="btn btn-mini">⧉ Copy</button>
+      </div>
+      <div class="device-panel">
+        <select id="serialPort" aria-label="Serial port">
+          <option value="">No port selected</option>
+        </select>
+        <button id="btnRefreshPorts" class="btn btn-mini" title="Refresh connected boards">↻ Ports</button>
+        <button id="btnCompile" class="btn btn-mini" title="Compile/verify the generated sketch">✓ Compile</button>
+        <button id="btnUpload" class="btn btn-mini btn-primary" title="Compile and upload to the selected port">⬆ Upload</button>
+      </div>
+      <section id="buildPanel" class="build-panel" hidden>
+        <div class="build-panel-header">
+          <span id="buildTitle">Build output</span>
+          <button id="btnCloseBuild" class="btn btn-mini">✕</button>
+        </div>
+        <pre id="buildOutput"></pre>
+      </section>
+      <pre id="codeOutput" class="code-output"><code>// Drag blocks in from the left palette
+// to generate Arduino C++ code here.</code></pre>
+
+      <div class="lib-panel" id="libPanel" style="display:none">
+        <div class="lib-panel-title">📦 Required Libraries (install via Library Manager)</div>
+        <ul id="libList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ STATUS BAR ============ -->
+  <footer class="statusbar">
+    <span id="statusMsg">Ready</span>
+    <span class="statusbar-right">Generated for: <strong id="statusBoard">ESP32 Dev Module</strong></span>
+  </footer>
+
+  <div id="codeImportModal" class="modal-backdrop" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="codeImportTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="codeImportTitle">Convert Arduino Code to Blocks</h2>
+          <p>Paste an Arduino sketch. Supported statements become blocks; anything else is kept as Raw C++.</p>
+        </div>
+        <button id="btnCloseCodeImport" class="btn btn-mini" aria-label="Close">✕</button>
+      </div>
+      <textarea id="codeImportInput" spellcheck="false" placeholder="#include &lt;Arduino.h&gt;
+
+void setup() {
+  pinMode(2, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(2, HIGH);
+  delay(1000);
+}"></textarea>
+      <div class="modal-actions">
+        <label class="btn btn-ghost" for="codeImportFile">Open .ino/.cpp</label>
+        <input id="codeImportFile" type="file" accept=".ino,.cpp,.c,.h,text/plain" hidden>
+        <span class="modal-spacer"></span>
+        <button id="btnCancelCodeImport" class="btn btn-ghost">Cancel</button>
+        <button id="btnApplyCodeImport" class="btn btn-primary">Convert to Blocks</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ Blockly + app scripts ============ -->
+  <script src="assets/blockly/blockly_compressed.js"></script>
+  <script src="assets/blockly/blocks_compressed.js"></script>
+  <script src="assets/blockly/en.js"></script>
+  <script src="assets/blockly/javascript_compressed.js"></script>
+
+  <script src="js/blocks_definitions.js?v=20260619-2"></script>
+  <script src="js/toolbox.js?v=20260619-2"></script>
+  <script src="js/generators.js?v=20260619-2"></script>
+  <script src="js/examples.js?v=20260619-2"></script>
+  <script src="js/code_conversion.js?v=20260619-2"></script>
+  <script src="js/app.js?v=20260619-5"></script>
+</body>
+</html>
